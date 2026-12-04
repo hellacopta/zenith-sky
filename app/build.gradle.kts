@@ -23,9 +23,12 @@ android {
             val keystoreFile = rootProject.file("keystore/zenithsky-release.jks")
             if (keystoreFile.exists()) {
                 storeFile = keystoreFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "zenithsky2026"
+                // Release signing is env-only: no password defaults live in the repo.
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                    ?: error("KEYSTORE_PASSWORD is not set; required to sign a release build")
                 keyAlias = System.getenv("KEY_ALIAS") ?: "zenithsky"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "zenithsky2026"
+                keyPassword = System.getenv("KEY_PASSWORD")
+                    ?: error("KEY_PASSWORD is not set; required to sign a release build")
             }
         }
     }

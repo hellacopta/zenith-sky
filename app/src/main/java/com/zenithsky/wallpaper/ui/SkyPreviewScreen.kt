@@ -77,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1229,13 +1230,74 @@ private fun CustomizeSkySheetContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "Real Astronomical Data: Hipparcos Star Catalog (12,443 stars to mag 6.8), Stellarium Modern Western Sky Culture (88 constellations), Milky Way 5-tier galactic contours, Messier DSOs (110 objects), and Meeus/Schlyter planetary & lunar ephemeris.",
-            color = Color(0xFF6F87AD),
-            fontSize = 11.sp,
-            lineHeight = 16.sp
-        )
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = Color(0x227EB2FF))
+        Spacer(Modifier.height(12.dp))
+        AboutSection()
+    }
+}
+
+@Composable
+private fun AboutSection() {
+    val uriHandler = LocalUriHandler.current
+    SectionTitle("About Zenith Sky")
+    Text(
+        text = "Made by hellacopta. Coded with Antigravity and Claude.",
+        color = Color(0xFFDCEBFF),
+        fontSize = 12.sp,
+        lineHeight = 17.sp
+    )
+    Spacer(Modifier.height(10.dp))
+    SectionTitle("Data Credits")
+    CreditLine(
+        title = "Constellation lines & names",
+        body = "Stellarium “Modern” sky culture, © the Stellarium team. Licensed CC BY-SA 4.0.",
+        linkLabel = "stellarium.org",
+        url = "https://stellarium.org/",
+        onOpen = uriHandler::openUri
+    )
+    CreditLine(
+        title = "Stars, star names, Milky Way & Messier objects",
+        body = "d3-celestial data files, © 2015–2020 Olaf Frohn, BSD 3-Clause License. Star data from the ESA Hipparcos catalogue via XHIP (Anderson & Francis 2012); Messier data by Hartmut Frommert, SEDS.",
+        linkLabel = "github.com/ofrohn/d3-celestial",
+        url = "https://github.com/ofrohn/d3-celestial",
+        onOpen = uriHandler::openUri
+    )
+    CreditLine(
+        title = "Sun, Moon & planet positions",
+        body = "Algorithms after Paul Schlyter and Jean Meeus, Astronomical Algorithms (1998).",
+        linkLabel = null,
+        url = null,
+        onOpen = uriHandler::openUri
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = "12,443 Hipparcos stars to magnitude 6.8 · 88 constellations · 5-tier Milky Way contours · 110 Messier objects. Full notices ship with the source as CREDITS.md.",
+        color = Color(0xFF6F87AD),
+        fontSize = 11.sp,
+        lineHeight = 16.sp
+    )
+}
+
+@Composable
+private fun CreditLine(
+    title: String,
+    body: String,
+    linkLabel: String?,
+    url: String?,
+    onOpen: (String) -> Unit
+) {
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        Text(title, color = Color(0xFFAEC9F5), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(body, color = Color(0xFF93ACCF), fontSize = 11.sp, lineHeight = 16.sp)
+        if (linkLabel != null && url != null) {
+            Text(
+                text = linkLabel,
+                color = Color(0xFF7EB2FF),
+                fontSize = 11.sp,
+                modifier = Modifier.clickable { runCatching { onOpen(url) } }
+            )
+        }
     }
 }
 
