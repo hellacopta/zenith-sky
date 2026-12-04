@@ -31,3 +31,6 @@ For a signed release build, place a keystore at `keystore/zenithsky-release.jks`
 ```bash
 ./gradlew assembleRelease
 ```
+
+## License
+Zenith Sky is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0 or later** (see [LICENSE](LICENSE)). Copyright (C) 2026 hellacopta. Bundled sky data keeps its own licences, listed in [CREDITS.md](CREDITS.md).
