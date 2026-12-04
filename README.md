@@ -11,7 +11,8 @@ An Android app and Live Wallpaper that sets your wallpaper to the **real** night
 - **Exact Spherical Astronomy**: Julian Date, GMST/LST, IAU J2000-to-epoch precession, Equatorial → Horizontal (Alt/Az), and zenith stereographic projection (`AstronomyMath.kt`)
 
 ## Features
-- **Live Wallpaper (`SkyLiveWallpaperService`)**: updates immediately on unlock and every 60 seconds while visible; refreshes GPS every 15 minutes; pauses when the screen is off.
+- **Live Wallpaper (`SkyLiveWallpaperService`)**: updates immediately on unlock and every 60 seconds while visible; pauses when the screen is off.
+- **Location** is detected with the app open (foreground location only). The wallpaper and the background refresh reuse the last fix saved by the app, so open Zenith Sky once after travelling; a manual location can be pinned instead. Location never leaves the device and is excluded from Android cloud backup.
 - **Static Wallpaper + Optional Auto-Refresh (`WallpaperUpdater` / `WorkManager`)**: one-tap apply to Home Screen, Lock Screen, or Both, with optional 15 min / 30 min / 1 hr background updates.
 - **Interactive Controls & Preview**:
   - Toggle **Star Names**, **Constellation Names**, and **Lines Between Stars**
