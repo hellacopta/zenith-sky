@@ -5,7 +5,9 @@ import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,12 +54,51 @@ private val ZenithDarkColors = darkColorScheme(
 
 class MainActivity : ComponentActivity() {
 
+    /** Refreshed in onResume so the settings sheet reflects a grant made on the system page. */
+    private val hasBackgroundLocation = mutableStateOf(false)
+    private lateinit var locationRepo: LocationRepository
+
+    override fun onResume() {
+        super.onResume()
+        hasBackgroundLocation.value = locationRepo.hasBackgroundLocationPermission()
+    }
+
+    /**
+     * Android 10 shows an "Allow all the time" choice in the normal dialog; Android 11+ refuses the
+     * dialog and expects the app to send the user to the system permission page instead. If the
+     * user already said no twice the dialog is suppressed, so fall back to the app settings page.
+     */
+    private fun requestBackgroundLocation(launcher: (String) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (!locationRepo.hasLocationPermission()) {
+            Toast.makeText(this, "Grant location to the app first (tap the GPS button).", Toast.LENGTH_LONG).show()
+            return
+        }
+        val canAsk = Build.VERSION.SDK_INT == Build.VERSION_CODES.Q ||
+            shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        if (canAsk) {
+            launcher(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        } else {
+            openAppPermissionSettings()
+        }
+    }
+
+    private fun openAppPermissionSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        if (runCatching { startActivity(intent) }.isFailure) {
+            Toast.makeText(this, "Open Settings > Apps > Zenith Sky > Permissions > Location and choose \u201cAllow all the time\u201d.", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "Choose Location > \u201cAllow all the time\u201d", Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val prefs = SkyPreferences(this)
-        val locationRepo = LocationRepository(this)
+        locationRepo = LocationRepository(this)
+        hasBackgroundLocation.value = locationRepo.hasBackgroundLocationPermission()
 
         setContent {
             MaterialTheme(colorScheme = ZenithDarkColors) {
@@ -110,6 +151,16 @@ class MainActivity : ComponentActivity() {
                             "Location permission denied. You can still set coordinates manually.",
                             Toast.LENGTH_LONG
                         ).show()
+                    }
+                }
+
+                val backgroundPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    hasBackgroundLocation.value = locationRepo.hasBackgroundLocationPermission()
+                    if (!granted) {
+                        // Android 11+ lands here immediately without a dialog: send them to the page.
+                        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) openAppPermissionSettings()
                     }
                 }
 
@@ -203,6 +254,10 @@ class MainActivity : ComponentActivity() {
                     onOpenStellariumWeb = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://stellarium-web.org/"))
                         runCatching { startActivity(intent) }
+                    },
+                    hasBackgroundLocation = hasBackgroundLocation.value,
+                    onRequestBackgroundLocation = {
+                        requestBackgroundLocation { perm -> backgroundPermissionLauncher.launch(perm) }
                     }
                 )
             }

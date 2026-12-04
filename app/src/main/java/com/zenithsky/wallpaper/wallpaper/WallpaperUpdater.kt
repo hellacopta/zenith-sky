@@ -91,8 +91,9 @@ class SkyWallpaperWorker(
         val prefs = SkyPreferences(applicationContext)
         var settings = prefs.load()
 
-        if (!settings.useManualLocation) {
-            val locRepo = LocationRepository(applicationContext)
+        // Background location only when the user opted in (interval + "Allow all the time").
+        val locRepo = LocationRepository(applicationContext)
+        if (locRepo.shouldRefreshInBackground(settings)) {
             val fresh = locRepo.fetchCurrentLocation()
             if (fresh != null) {
                 prefs.updateLocation(fresh.latitude, fresh.longitude, fresh.label, isManual = false)

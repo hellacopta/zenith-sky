@@ -39,7 +39,7 @@ class SkyLiveWallpaperService : WallpaperService() {
         private var visible = false
         private var surfaceWidth = 0
         private var surfaceHeight = 0
-        private var lastLocationRefreshMs = 0L
+        private var lastLocationAttemptMs = 0L
 
         private val periodicRedraw = object : Runnable {
             override fun run() {
@@ -96,14 +96,19 @@ class SkyLiveWallpaperService : WallpaperService() {
             super.onDestroy()
         }
 
+        /**
+         * Re-detects location only if the user enabled a background interval in Settings and
+         * granted "Allow all the time" (Android 10+). Without that, background location calls
+         * return nothing, so the last fix saved while the app was open is kept instead.
+         */
         private fun maybeRefreshLocation() {
             val now = System.currentTimeMillis()
-            if (now - lastLocationRefreshMs < LOCATION_REFRESH_INTERVAL_MS) return
+            // Don't hammer the provider if a fix keeps failing: at most one attempt per redraw cycle.
+            if (now - lastLocationAttemptMs < MIN_ATTEMPT_SPACING_MS) return
             val settings = prefs.load()
-            if (settings.useManualLocation) return
-            if (!locationRepo.hasLocationPermission()) return
+            if (!locationRepo.shouldRefreshInBackground(settings, now)) return
 
-            lastLocationRefreshMs = now
+            lastLocationAttemptMs = now
             scope.launch {
                 val loc = locationRepo.fetchCurrentLocation() ?: return@launch
                 prefs.updateLocation(loc.latitude, loc.longitude, loc.label, isManual = false)
@@ -141,6 +146,6 @@ class SkyLiveWallpaperService : WallpaperService() {
 
     companion object {
         private const val REDRAW_INTERVAL_MS = 60_000L // 1 minute
-        private const val LOCATION_REFRESH_INTERVAL_MS = 15 * 60_000L // 15 minutes
+        private const val MIN_ATTEMPT_SPACING_MS = 5 * 60_000L // retry a failed fix no sooner than 5 min
     }
 }

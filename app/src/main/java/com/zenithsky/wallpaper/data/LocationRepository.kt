@@ -41,6 +41,30 @@ class LocationRepository(private val context: Context) {
         return fine || coarse
     }
 
+    /**
+     * True when location may be read while the app is not in the foreground (wallpaper service,
+     * WorkManager). Before Android 10 the foreground permission already covers this.
+     */
+    fun hasBackgroundLocationPermission(): Boolean {
+        if (!hasLocationPermission()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        return ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Decides whether a background component should re-detect location now, given the user's
+     * chosen interval, the background permission and the age of the last saved fix.
+     */
+    fun shouldRefreshInBackground(settings: SkySettings, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (settings.useManualLocation) return false
+        val interval = settings.backgroundLocationInterval
+        if (interval == BackgroundLocationInterval.OFF) return false
+        if (!hasBackgroundLocationPermission()) return false
+        return nowMs - settings.lastLocationFixMs >= interval.minutes * 60_000L
+    }
+
     @SuppressLint("MissingPermission")
     suspend fun fetchCurrentLocation(): ObserverLocation? {
         if (!hasLocationPermission()) return null

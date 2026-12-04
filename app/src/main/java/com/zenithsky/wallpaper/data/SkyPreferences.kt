@@ -26,6 +26,24 @@ enum class AutoUpdateInterval(val minutes: Long, val label: String) {
     }
 }
 
+/**
+ * How often the Live Wallpaper / auto-refresh worker may re-detect location while the app is
+ * not open. Needs ACCESS_BACKGROUND_LOCATION ("Allow all the time") on Android 10+.
+ */
+enum class BackgroundLocationInterval(val minutes: Long, val label: String) {
+    OFF(0L, "Off"),
+    MINUTES_30(30L, "30 min"),
+    HOURS_1(60L, "1 hr"),
+    HOURS_2(120L, "2 hr"),
+    HOURS_6(360L, "6 hr"),
+    HOURS_12(720L, "12 hr");
+
+    companion object {
+        fun fromMinutes(min: Long): BackgroundLocationInterval =
+            entries.find { it.minutes == min } ?: OFF
+    }
+}
+
 data class SkySettings(
     val latitude: Double = 37.7749,
     val longitude: Double = -122.4194,
@@ -53,7 +71,10 @@ data class SkySettings(
     val alwaysDarkSky: Boolean = true,
     val showInfoStamp: Boolean = false,
     val limitingMagnitude: Float = 6.5f,
-    val autoUpdateInterval: AutoUpdateInterval = AutoUpdateInterval.OFF
+    val autoUpdateInterval: AutoUpdateInterval = AutoUpdateInterval.OFF,
+    val backgroundLocationInterval: BackgroundLocationInterval = BackgroundLocationInterval.OFF,
+    /** Epoch millis of the last location fix saved (GPS or manual), 0 if none. */
+    val lastLocationFixMs: Long = 0L
 )
 
 class SkyPreferences(context: Context) {
@@ -87,7 +108,9 @@ class SkyPreferences(context: Context) {
         alwaysDarkSky = prefs.getBoolean(KEY_ALWAYS_DARK, true),
         showInfoStamp = prefs.getBoolean(KEY_INFO_STAMP, false),
         limitingMagnitude = prefs.getFloat(KEY_LIMIT_MAG, 6.5f),
-        autoUpdateInterval = AutoUpdateInterval.fromMinutes(prefs.getLong(KEY_AUTO_UPDATE, 0L))
+        autoUpdateInterval = AutoUpdateInterval.fromMinutes(prefs.getLong(KEY_AUTO_UPDATE, 0L)),
+        backgroundLocationInterval = BackgroundLocationInterval.fromMinutes(prefs.getLong(KEY_BG_LOCATION, 0L)),
+        lastLocationFixMs = prefs.getLong(KEY_LAST_FIX_MS, 0L)
     )
 
     fun save(settings: SkySettings) {
@@ -114,6 +137,8 @@ class SkyPreferences(context: Context) {
             .putBoolean(KEY_INFO_STAMP, settings.showInfoStamp)
             .putFloat(KEY_LIMIT_MAG, settings.limitingMagnitude)
             .putLong(KEY_AUTO_UPDATE, settings.autoUpdateInterval.minutes)
+            .putLong(KEY_BG_LOCATION, settings.backgroundLocationInterval.minutes)
+            .putLong(KEY_LAST_FIX_MS, settings.lastLocationFixMs)
             .apply()
     }
 
@@ -125,7 +150,8 @@ class SkyPreferences(context: Context) {
                 longitude = lon,
                 locationLabel = label,
                 hasGpsFix = true,
-                useManualLocation = isManual
+                useManualLocation = isManual,
+                lastLocationFixMs = System.currentTimeMillis()
             )
         )
     }
@@ -162,5 +188,7 @@ class SkyPreferences(context: Context) {
         private const val KEY_INFO_STAMP = "info_stamp"
         private const val KEY_LIMIT_MAG = "limit_mag"
         private const val KEY_AUTO_UPDATE = "auto_update_min"
+        private const val KEY_BG_LOCATION = "bg_location_min"
+        private const val KEY_LAST_FIX_MS = "last_fix_ms"
     }
 }

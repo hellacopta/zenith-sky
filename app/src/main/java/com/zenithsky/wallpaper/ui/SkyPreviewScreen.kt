@@ -77,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import android.os.Build
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zenithsky.wallpaper.astronomy.SkyCatalog
 import com.zenithsky.wallpaper.data.AutoUpdateInterval
+import com.zenithsky.wallpaper.data.BackgroundLocationInterval
 import com.zenithsky.wallpaper.data.LocationRepository
 import com.zenithsky.wallpaper.data.SkySettings
 import com.zenithsky.wallpaper.data.SkyTheme
@@ -129,7 +131,9 @@ fun SkyPreviewScreen(
     onRequestGps: () -> Unit,
     onSetLiveWallpaper: () -> Unit,
     onApplyStaticWallpaper: (WallpaperTarget, Long) -> Unit,
-    onOpenStellariumWeb: () -> Unit
+    onOpenStellariumWeb: () -> Unit,
+    hasBackgroundLocation: Boolean = false,
+    onRequestBackgroundLocation: () -> Unit = {}
 ) {
     val renderer = remember(catalog) { catalog?.let { SkyMapRenderer(it) } }
     var telemetry by remember { mutableStateOf<SkyRenderTelemetry?>(null) }
@@ -514,13 +518,17 @@ fun SkyPreviewScreen(
         ModalBottomSheet(
             onDismissRequest = { showCustomizeSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xF00C1324),
+            // Translucent so the live sky stays visible behind the controls and every toggle's
+            // effect can be seen while adjusting it. No scrim for the same reason.
+            containerColor = Color(0x8A0A1020),
             contentColor = Color(0xFFE6EEFF),
-            scrimColor = Color(0x44000000)
+            scrimColor = Color.Transparent
         ) {
             CustomizeSkySheetContent(
                 settings = settings,
-                onSettingsChange = onSettingsChange
+                onSettingsChange = onSettingsChange,
+                hasBackgroundLocation = hasBackgroundLocation,
+                onRequestBackgroundLocation = onRequestBackgroundLocation
             )
         }
     }
@@ -1076,7 +1084,9 @@ private fun SmallGlassChip(
 @Composable
 private fun CustomizeSkySheetContent(
     settings: SkySettings,
-    onSettingsChange: (SkySettings) -> Unit
+    onSettingsChange: (SkySettings) -> Unit,
+    hasBackgroundLocation: Boolean,
+    onRequestBackgroundLocation: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1233,7 +1243,74 @@ private fun CustomizeSkySheetContent(
         Spacer(Modifier.height(12.dp))
         HorizontalDivider(color = Color(0x227EB2FF))
         Spacer(Modifier.height(12.dp))
+        BackgroundLocationSection(
+            settings = settings,
+            hasBackgroundLocation = hasBackgroundLocation,
+            onSettingsChange = onSettingsChange,
+            onRequestBackgroundLocation = onRequestBackgroundLocation
+        )
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = Color(0x227EB2FF))
+        Spacer(Modifier.height(12.dp))
         AboutSection()
+    }
+}
+
+/**
+ * Opt-in background location. Android 10+ needs the separate "Allow all the time" grant, which
+ * Android 11+ only offers from the system settings page; the request button handles both.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackgroundLocationSection(
+    settings: SkySettings,
+    hasBackgroundLocation: Boolean,
+    onSettingsChange: (SkySettings) -> Unit,
+    onRequestBackgroundLocation: () -> Unit
+) {
+    val needsGrant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    val enabled = settings.backgroundLocationInterval != BackgroundLocationInterval.OFF
+    SectionTitle("Background Location Refresh")
+    Text(
+        text = "Lets the Live Wallpaper and auto-refresh re-detect where you are without opening the app, " +
+            "so the sky follows you when you travel. Uses low-power (Wi-Fi/cell) positioning and never " +
+            "leaves the device. Off = location updates only while the app is open.",
+        color = Color(0xFF8AA4CC),
+        fontSize = 11.sp,
+        lineHeight = 16.sp
+    )
+    Spacer(Modifier.height(6.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BackgroundLocationInterval.entries.forEach { interval ->
+            FilterChip(
+                selected = settings.backgroundLocationInterval == interval,
+                onClick = { onSettingsChange(settings.copy(backgroundLocationInterval = interval)) },
+                label = { Text(interval.label, fontSize = 12.sp) }
+            )
+        }
+    }
+    if (enabled && needsGrant) {
+        Spacer(Modifier.height(8.dp))
+        if (hasBackgroundLocation) {
+            Text(
+                text = "\u2713 Location allowed all the time",
+                color = Color(0xFF8FD99A),
+                fontSize = 12.sp
+            )
+        } else {
+            Text(
+                text = "Android needs location set to \u201cAllow all the time\u201d for this to work. " +
+                    "Until then the last fix saved while the app was open is used.",
+                color = Color(0xFFF0C674),
+                fontSize = 11.sp,
+                lineHeight = 16.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(onClick = onRequestBackgroundLocation) {
+                Text("Allow all the time\u2026", fontSize = 12.sp)
+            }
+        }
     }
 }
 
