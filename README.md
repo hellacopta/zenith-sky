@@ -19,6 +19,9 @@ An Android app and Live Wallpaper that sets your wallpaper to the **real** night
   - Full-screen **Wallpaper Preview Mode** (Lock Screen, Home Screen, and Clean Sky mockups) with live fade/label adjustments
   - 4 sky palettes (*Stellarium Midnight*, *AMOLED Pure Black*, *Celestial Atlas*, *Night Vision Red*), FOV (`105°–180°`), limiting magnitude (`4.5–6.8`), ±12h time preview, and a link to compare side-by-side on Stellarium Web.
 
+## Data credits
+The bundled star, constellation, Milky Way and Messier data come from Stellarium (CC BY-SA 4.0) and d3-celestial (BSD-3-Clause). See [CREDITS.md](CREDITS.md) for the full notices.
+
 ## Building from Source
 Requires JDK 17 and Android SDK (Platform 35):
 ```bash

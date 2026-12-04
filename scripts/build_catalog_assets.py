@@ -11,7 +11,7 @@ import json
 import math
 from pathlib import Path
 
-ROOT = Path("/Users/Supernova/stellarium-map")
+ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data_raw"
 OUT = ROOT / "app/src/main/assets/catalog"
 OUT.mkdir(parents=True, exist_ok=True)
