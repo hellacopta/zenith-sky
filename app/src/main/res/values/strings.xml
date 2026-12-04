@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zenith Sky</string>
+    <string name="live_wallpaper_label">Zenith Sky — Real Star Map</string>
+    <string name="live_wallpaper_description">Real-time astronomical sky map directly above your current location, powered by the Hipparcos star catalog, Stellarium constellations, and live planetary ephemeris.</string>
+</resources>
