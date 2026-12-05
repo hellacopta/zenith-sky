@@ -2,6 +2,12 @@
 
 An Android app and Live Wallpaper that sets your wallpaper to the **real** night sky directly above your current GPS location—powered by authentic astronomical catalogs and live spherical astronomy (no generated/fake stars).
 
+<p align="center">
+  <img src="docs/screenshot-main.png" width="320" alt="Zenith Sky showing the real sky over California: Milky Way through Cygnus and Cassiopeia, Saturn and Neptune low in Aquarius, Moon 14% waning crescent">
+</p>
+
+**Download:** grab the latest APK from the [Releases](../../releases) page and sideload it (Android 8.0+). Builds there are debug-signed until a release keystore exists.
+
 ## Authentic Astronomical Data
 - **12,443 real Hipparcos stars** down to magnitude 6.8 with J2000 RA/Dec, visual magnitudes, Johnson B-V color index (blackbody colors), and proper names (`app/src/main/assets/catalog/stars.csv`)
 - **88 official Stellarium constellations** sourced from Stellarium's modern Western sky culture (`app/src/main/assets/catalog/constellations.json`)
